@@ -1,39 +1,47 @@
 # Architecture — HandbookHub
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹35,000 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Explicit decisions are in `ADR.md`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹35,000 envelope realistic. Preview stack: `Next.js, PostgreSQL full-text search`. Select maintained supported versions during implementation. Build the client preview without a language, speech, vision, or image model. Seeded data must be enough to click through F1–F4 without a provider account.
 
-Modules: identity/configuration → article, revision, search. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with PostgreSQL full-text search.** Modules: identity/departments → article/revision editor → review queue/publish/retire → search index → staff search/excerpts → no-result gap log → HR CSV export → audit/error handling. Every mutation passes server-side validation and role/department authorization.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: editor draft → submitted revision → approver decision → live revision pointer → index update → department-filtered search → ranked escaped excerpts. A no-result query writes a bounded gap event; HR exports approved fields. Failed index or export is visible and retryable, never a false success.
 
-## Conceptual data model
-- `Article(title,body,department,status)`
-- `Revision(articleId,body,editor)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state; choose PostgreSQL pgvector or one hosted vector service after compatibility/cost check, not both**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Article(id,businessId,departmentId,title,status,liveRevisionId,createdBy,createdAt,updatedAt)` — Editor read/create/update own drafts; Approver read/publish/retire; Staff read published in assigned departments.
+- `Revision(id,articleId,version,title,body,status,submittedBy,reviewedBy,reviewReason,createdAt)` — Editor create/read own; Approver read/decide; Staff read only the live published revision. Unique article + version.
+- `SearchGap(id,businessId,departmentId,query,resultCount,actorOrPseudonym,createdAt,retentionUntil)` — Worker create; Approver/HR read/export; Staff no read.
+- `ExportBatch(id,businessId,rangeStart,rangeEnd,rowCount,checksum,createdBy,createdAt)` — Approver/HR read/create; service append.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Approver read; service append. Redact sensitive query/body fields.
+
+All entities carry stable IDs, business scope and created/updated timestamps. `Article.liveRevisionId` and revision foreign keys guarantee one approved searchable version. Department scope is enforced in queries. Exact full-text index, revision retention and the 20-article constraint are implemented after HH-01 to HH-05 close.
 
 ## State flow and invariants
-`draft → published → searchable → retired`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+`draft → review → published → searchable → retired`
+
+- Editor submit: `draft → review`; rejection returns to `draft` with reason and requires a new revision.
+- Approver publish: `review → published`; successful indexing: `published → searchable`.
+- Failed indexing leaves the revision published but not searchable and retryable; staff cannot see it.
+- Retire: `published|searchable → retired`; the search index removes it and history remains auditable.
+- Editing a published article creates a new draft revision and does not change the live searchable revision until approval.
+
+Reject stale-version reviews and actions that do not apply to the current state. A failed index/export preserves retryable state and visible evidence. No search result or preview publishes content.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-company scope. Every article, revision, search, gap and export query checks business and department/role scope; no public routes.
+- Use one maintained auth mechanism with secure sessions. Editors cannot publish; approvers cannot silently edit another's draft; worker cannot approve; staff see only published live revisions.
+- Sanitize article rich text with an allowlist and escape search highlights. Validate query length, department IDs and export range; parameterize database access and rate-limit public-facing entry points if any are exposed.
+- Log only approved no-result fields and apply retention deletion. Mask/pseudonymize actor per policy; escape spreadsheet formula prefixes in CSV.
+- Use synthetic articles until the client approves production content, retention and backup. No external search/AI provider receives content.
 
 ## Product-specific safety / design decisions
-- A department filter applies before a result is shown.
-- Search shows article text. It does not produce a written answer.
-- Search uses the application database. There is no embedding service.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- Department filtering is an authorization boundary before ranking/results, not a cosmetic filter.
+- Search returns article text and never generates an answer.
+- Only the approved live revision is searchable; rejected/retired content is excluded.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `ADR.md`.

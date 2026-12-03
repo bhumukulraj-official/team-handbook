@@ -100,22 +100,23 @@
       {
         "id": "M2",
         "name": "M2 — reviewable pilot",
-        "evidence": "Demonstrate F1–F4 and failure handling on staging",
+        "evidence": "Demonstrate F1–F5 and failure handling on staging",
         "clientApproval": "Owner reviews artifacts and requests in-scope corrections",
         "status": "pending"
       },
       {
         "id": "M3",
         "name": "M3 — handover",
-        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "evidence": "Acceptance tests, repository/export, deployment instructions, search-gap export and restore evidence",
         "clientApproval": "Named signatory records final acceptance",
         "status": "pending"
       }
     ],
     "goNoGo": [
-      "A department filter applies before a result is shown.",
-      "Search shows article text. It does not produce a written answer.",
-      "Search uses the application database. There is no embedding service."
+      "Only the approved live revision is searchable; draft/review/rejected/retired content must not appear.",
+      "Department scope is a server-side authorization boundary, not only a UI filter.",
+      "Search shows article text and never generates an answer; no embedding service is used.",
+      "No-result logging and export follow the approved privacy/retention fields."
     ],
     "repositoryUrl": null,
     "deploymentUrl": null,

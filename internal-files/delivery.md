@@ -8,13 +8,14 @@ Current description: proposed HandbookHub pilot for SMB with 20-200 employees
 | Gate | Evidence | Client approval | Status |
 |---|---|---|---|
 | M1 — scope feasibility | F1 inputs, sample data, access/permissions and provider sandbox success | Owner approves bounded scope and baseline fixtures | pending |
-| M2 — reviewable pilot | Demonstrate F1–F4 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
-| M3 — handover | Acceptance tests, repository/export, deployment instructions and restore evidence | Named signatory records final acceptance | pending |
+| M2 — reviewable pilot | Demonstrate F1–F5 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
+| M3 — handover | Acceptance tests, repository/export, deployment instructions, search-gap export and restore evidence | Named signatory records final acceptance | pending |
 
 ## Go / no-go
-- A department filter applies before a result is shown.
-- Search shows article text. It does not produce a written answer.
-- Search uses the application database. There is no embedding service.
+- Only the approved live revision is searchable; draft/review/rejected/retired content must not appear.
+- Department scope is a server-side authorization boundary, not only a UI filter.
+- Search shows article text and never generates an answer; no embedding service is used.
+- No-result logging and export follow the approved privacy/retention fields.
 
 ## Fill in after completion
 - Repository URL:

@@ -1,38 +1,50 @@
 # Product requirements — HandbookHub
 
-Status: approved for build. Budget envelope: ₹35,000.
+Status: proposed for client confirmation. Budget envelope: ₹35,000. BRD, per-feature behavior and open decisions: `PILOT_SPEC.md`.
 
-## Business problem
-Staff cannot find the current SOP or policy, so they ask HR the same questions. The original business claims are supplied assumptions, not independently validated market statistics.
+## Business need
+
+Staff cannot find the current SOP or policy, so they ask HR the same questions. The pilot must provide controlled publishing, department-safe search and evidence of what staff could not find. It must not generate an answer.
 
 ## Users and intended result
-- **Business owner/operator:** SMB with 20-200 employees; approves settings, outputs and exceptions.
-- **End user/data subject:** the customer, member, applicant, signer or other affected person where the workflow requires one. Exact permissions and consent are confirmed at kickoff; no public signup by default.
+
+- **Editor:** creates and submits article revisions for assigned departments; cannot publish.
+- **Approver/HR:** reviews/publishes/rejects/retires revisions and exports the search-gap report.
+- **Staff searcher:** searches only published live articles in assigned departments and sees ranked excerpts.
+- **Worker/service:** maintains the search index and no-result log; cannot approve content.
+- **Anonymous/public:** no access. See `PILOT_SPEC.md` for the permission matrix.
 
 ## Pilot functional requirements
-1. **F1:** Publish up to 20 handbook articles with department and status.
-2. **F2:** Index title and body with database full-text search.
-3. **F3:** Search returns ranked articles with a highlighted excerpt and a link to the page.
-4. **F4:** Show an empty result when nothing matches. Do not write an answer.
+
+1. **F1:** Let editors create and submit up to 20 department/status articles with immutable revisions.
+2. **F2:** Let approvers publish or reject a submitted revision with a reason, and retire published articles; only the approved live revision is searchable.
+3. **F3:** Index published title/body with PostgreSQL full-text search and return department-filtered ranked articles with escaped highlighted excerpts and links.
+4. **F4:** Show a truthful empty result when nothing matches, without writing an answer, and record a privacy-bounded no-result search-gap event.
+5. **F5:** Let HR export the search-gap report to CSV with an audit record and retention-approved fields.
 
 ## Main user journey
-The operator opens the seeded preview, completes one case on screen, checks the result, and confirms it in history. A failed save or export stays visible for retry. The preview calls no language, speech, vision, or image model.
 
-Domain lifecycle proposal: `draft → published → searchable → retired`.
+An editor drafts an article and submits it for review. The approver publishes or rejects it with a reason; only the approved live revision becomes searchable. Staff search within their departments and open ranked excerpts. A no-result search shows an honest empty state and creates a privacy-bounded gap record. HR exports the gap report to decide what to write or revise. A failed save/index/export stays visible for retry, and a rejected revision never becomes searchable.
+
+Domain lifecycle proposal: `draft → review → published → searchable → retired`.
 
 ## Acceptance and success evidence
-- Demonstrate F1–F4 using client-approved synthetic fixtures and retain sanitized evidence in the handover checklist.
-- Validate one normal case, one invalid input, one permission failure and one provider failure before go-live. See TESTING_STRATEGY.md for feature-specific checks.
-- No unsupported claims of accuracy, legal/tax compliance, saved costs, revenue uplift or production performance. Agree numeric targets using a real representative pilot dataset before acceptance.
-- For asynchronous actions, show queued/failed/retry state rather than an incorrect success message. No silent data loss or duplicate external action on a retried input.
+
+- Demonstrate F1–F5 using the pass/fail cases in `../engineering/TESTING_STRATEGY.md`; retain sanitized evidence in the handover checklist.
+- Prove unauthorized department access, rejected revision visibility, stale review, no-result logging, failed index and unauthorized/failed export before go-live.
+- Prove only the approved live revision is searchable after multiple edits and that retirement removes it.
+- No unsupported claims of answer accuracy, semantic search, reduced HR tickets or compliance. Agree numeric targets using a client-approved representative article set before acceptance.
 
 ## Dependencies and launch constraints
-- A department filter applies before a result is shown.
-- Search shows article text. It does not produce a written answer.
-- Search uses the application database. There is no embedding service.
+
+- The client supplies departments, role assignments, article format/limits, ranking/highlight rules, revision ownership, no-result retention/privacy and export fields (`PILOT_SPEC.md` §3).
+- Search uses the application database only. Chat answers, embeddings, OCR of scans, cross-company search and unlimited articles are excluded.
+- Search shows article text; it does not produce a written answer.
 
 ## Non-functional baseline
-Use HTTPS, server-side secrets, least-privileged operator access, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable primary screens where a web UI is included. Baseline workload is one business and the explicit limits above, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
+
+Use HTTPS, server-side secrets, secure sessions, role/department-scoped authorization, input limits, safe rich-text handling and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable search screens. Baseline workload is one business and 20 articles, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
 
 ## Decisions required before build
-Confirm actual client, user roles, permission matrix, sample inputs, provider eligibility, allowed data processing region, consent/retention policy, expected volume and acceptance signatory. Confirm whether original claims deferred by SCOPE.md need a separately priced phase.
+
+See `PILOT_SPEC.md` §3. HH-01 through HH-05 and HH-07 are unresolved build/acceptance blockers; HH-08 is a commercial gate. HH-06 records the resolved decision to include the editorial workflow and search-gap export at ₹35,000.
