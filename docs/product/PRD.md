@@ -1,6 +1,6 @@
 # Product requirements — HandbookHub
 
-Status: approved for build. Budget envelope: ₹30,000.
+Status: approved for build. Budget envelope: ₹35,000.
 
 ## Business problem
 Staff cannot find the current SOP or policy, so they ask HR the same questions. The original business claims are supplied assumptions, not independently validated market statistics.

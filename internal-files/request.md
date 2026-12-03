@@ -23,8 +23,8 @@ Staff search published SOP and policy articles and get highlighted excerpts. No 
 - **F4:** Show an empty result when nothing matches. Do not write an answer.
 
 ## Budget the request would carry
-- Proposed: ₹30,000
-- Same amount in paise for `POST /requests`: 3000000
+- Proposed: ₹35,000
+- Same amount in paise for `POST /requests`: 3500000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set
